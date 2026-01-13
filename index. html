@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Malla Curricular Interactiva</title>
+    <style>
+        body {
+            font-family: "Segoe UI", Tahoma, sans-serif;
+            background-color: #f4f6f8;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #2c3e50;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .year {
+            background-color: #ffffff;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+        }
+
+        .year h2 {
+            text-align: center;
+            margin-top: 0;
+            font-size: 18px;
+            color: #34495e;
+        }
+
+        .subject {
+            background-color: #eaf2f8;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+
+        .subject:hover {
+            background-color: #d4e6f1;
+        }
+
+        .subject.approved {
+            background-color: #d5f5e3;
+            text-decoration: line-through;
+            color: #2e7d32;
+        }
+
+        .subject.locked {
+            background-color: #f2f3f4;
+            color: #999;
+            cursor: not-allowed;
+        }
+
+        .subject.locked:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 110%;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #333;
+            color: #fff;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            white-space: nowrap;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Malla Curricular – // COLOCA AQUÍ EL NOMBRE DE LA CARRERA //</h1>
+
+<div class="grid" id="malla"></div>
+
+<script>
+/* =====================================================
+   ESTRUCTURA DE LA MALLA CURRICULAR
+   - id: identificador único
+   - name: nombre de la asignatura
+   - prereq: arreglo con ids de requisitos
+   ===================================================== */
+
+const curriculum = [
+    {
+        year: "Primer Año",
+        subjects: [
+            { id: "mat1", name: "Introducción a la Carrera", prereq: [] },
+            { id: "mat2", name: "Metodología de Estudio", prereq: [] },
+            { id: "mat3", name: "Bases Teóricas I", prereq: [] }
+        ]
+    },
+    {
+        year: "Segundo Año",
+        subjects: [
+            { id: "mat4", name: "Bases Teóricas II", prereq: ["mat3"] },
+            { id: "mat5", name: "Estadística Básica", prereq: ["mat2"] },
+            { id: "mat6", name: "Aplicaciones Prácticas", prereq: ["mat1"] }
+        ]
+    },
+    {
+        year: "Tercer Año",
+        subjects: [
+            { id: "mat7", name: "Intervención I", prereq: ["mat4", "mat6"] },
+            { id: "mat8", name: "Investigación Aplicada", prereq: ["mat5"] }
+        ]
+    }
+];
+
+/* ===================================================== */
+
+const container = document.getElementById("malla");
+let progress = JSON.parse(localStorage.getItem("progress")) || {};
+
+function isApproved(id) {
+    return progress[id] === true;
+}
+
+function prerequisitesMet(prereqs) {
+    return prereqs.every(p => isApproved(p));
+}
+
+function render() {
+    container.innerHTML = "";
+
+    curriculum.forEach(yearBlock => {
+        const yearDiv = document.createElement("div");
+        yearDiv.className = "year";
+
+        const title = document.createElement("h2");
+        title.textContent = yearBlock.year;
+        yearDiv.appendChild(title);
+
+        yearBlock.subjects.forEach(sub => {
+            const div = document.createElement("div");
+            div.className = "subject";
+            div.textContent = sub.name;
+
+            const approved = isApproved(sub.id);
+            const unlocked = prerequisitesMet(sub.prereq);
+
+            if (approved) {
+                div.classList.add("approved");
+            }
+
+            if (!unlocked && !approved) {
+                div.classList.add("locked");
+                const missing = sub.prereq.filter(p => !isApproved(p));
+                div.dataset.tooltip = "Falta aprobar: " + missing.join(", ");
+            }
+
+            div.addEventListener("click", () => {
+                if (!unlocked && !approved) return;
+                progress[sub.id] = !approved;
+                localStorage.setItem("progress", JSON.stringify(progress));
+                render();
+            });
+
+            yearDiv.appendChild(div);
+        });
+
+        container.appendChild(yearDiv);
+    });
+}
+
+render();
+</script>
+
+</body>
+</html>
